@@ -1,0 +1,104 @@
+name: Build SRS rule sets
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'rulesets/*.json'
+      - '.github/workflows/build-srs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-srs-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download pinned sing-box compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION='1.14.10'
+          ARCHIVE="sing-box-${VERSION}-linux-amd64.tar.gz"
+          URL="https://github.com/SagerNet/sing-box/releases/download/v${VERSION}/${ARCHIVE}"
+          EXPECTED_SHA256='735c69efe07748af75f29ab5cb6c75b233980cc8591cb8439b037e2d1d1d00ef'
+          curl --fail --location --silent --show-error --retry 3 "$URL" -o "$RUNNER_TEMP/$ARCHIVE"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$RUNNER_TEMP/$ARCHIVE" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/sing-box"
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE" --strip-components=1 -C "$RUNNER_TEMP/sing-box" "sing-box-${VERSION}-linux-amd64/sing-box"
+          "$RUNNER_TEMP/sing-box/sing-box" version
+          echo "$RUNNER_TEMP/sing-box" >> "$GITHUB_PATH"
+
+      - name: Validate and compile every JSON rule set
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(rulesets/*.json)
+          if (( ${#files[@]} == 0 )); then
+            echo 'No rulesets/*.json files found.' >&2
+            exit 1
+          fi
+          output="$RUNNER_TEMP/compiled"
+          mkdir -p "$output"
+          for file in "${files[@]}"; do
+            python3 - "$file" <<'PY'
+          import json, sys
+          p = sys.argv[1]
+          data = json.load(open(p, encoding='utf-8'))
+          if data.get('version') != 2 or not isinstance(data.get('rules'), list) or not data['rules']:
+              raise SystemExit(f'{p}: expected non-empty sing-box Rule Set JSON version 2')
+          for rule in data['rules']:
+              if not isinstance(rule, dict) or set(rule) != {'domain_suffix'}:
+                  raise SystemExit(f'{p}: expected only a domain_suffix rule')
+              values = rule['domain_suffix']
+              if not isinstance(values, list) or not values or any(not isinstance(v, str) or not v for v in values):
+                  raise SystemExit(f'{p}: domain_suffix must be a non-empty list of strings')
+          PY
+            name="$(basename "${file%.json}")"
+            sing-box rule-set compile "$file" -o "$output/$name.srs"
+          done
+          (
+            cd "$output"
+            sha256sum ./*.srs > SHA256SUMS
+            printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT
+          )
+
+      - name: Publish artifacts to release branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin release >/dev/null 2>&1; then
+            git fetch origin release
+            git switch --create release --track origin/release
+            # 'rulesets/' on release is reserved exclusively for generated artifacts.
+            git rm -r --ignore-unmatch rulesets compiled
+          else
+            git switch --orphan release
+            # An orphan switch leaves main's files untracked in the worktree.
+            # This CI worktree is disposable; remove them so release contains SRS only.
+            git clean -fdx
+          fi
+          mkdir -p rulesets
+          cp "$RUNNER_TEMP"/compiled/* rulesets/
+          git add -- rulesets
+          if git diff --cached --quiet; then
+            echo 'Compiled SRS artifacts are unchanged.'
+            exit 0
+          fi
+          git commit -m "build: publish compiled SRS rule sets"
+          git push origin HEAD:release
