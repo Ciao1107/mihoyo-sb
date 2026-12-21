@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        ".com.cn",
+        ".edu.cn",
+        ".net.cn",
+        ".org.cn"
+      ]
+    }
+  ]
+}

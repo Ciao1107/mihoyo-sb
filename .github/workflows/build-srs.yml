@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'rulesets/*.json'
+      - 'rulesets/**/*.json'
       - '.github/workflows/build-srs.yml'
   workflow_dispatch:
 
@@ -45,27 +46,44 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          files=(rulesets/*.json)
+          shopt -s globstar nullglob
+          files=(rulesets/**/*.json)
           if (( ${#files[@]} == 0 )); then
-            echo 'No rulesets/*.json files found.' >&2
+            echo 'No rulesets/**/*.json files found.' >&2
             exit 1
           fi
           output="$RUNNER_TEMP/compiled"
           mkdir -p "$output"
           for file in "${files[@]}"; do
+            [[ "$file" == rulesets/*.json ]] || continue
+            if [[ "$file" == "rulesets/force-proxy-domain.json" ]]; then
+              if python3 - "$file" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding='utf-8'))
+          empty = not data.get('rules') or all(not rule.get('domain_suffix') for rule in data['rules'])
+          raise SystemExit(0 if empty else 1)
+          PY
+              then
+                echo 'force-proxy-domain.json is empty; leaving it as an editable template.'
+                continue
+              fi
+            fi
             python3 - "$file" <<'PY'
           import json, sys
           p = sys.argv[1]
           data = json.load(open(p, encoding='utf-8'))
-          if data.get('version') != 2 or not isinstance(data.get('rules'), list) or not data['rules']:
-              raise SystemExit(f'{p}: expected non-empty sing-box Rule Set JSON version 2')
+          if data.get('version') != 2 or not isinstance(data.get('rules'), list):
+              raise SystemExit(f'{p}: expected sing-box Rule Set JSON version 2 with a rules array')
+          if not data['rules']:
+              raise SystemExit(f'{p}: rule set must not be empty')
           for rule in data['rules']:
               if not isinstance(rule, dict) or set(rule) != {'domain_suffix'}:
                   raise SystemExit(f'{p}: expected only a domain_suffix rule')
               values = rule['domain_suffix']
-              if not isinstance(values, list) or not values or any(not isinstance(v, str) or not v for v in values):
-                  raise SystemExit(f'{p}: domain_suffix must be a non-empty list of strings')
+              if not isinstance(values, list) or any(not isinstance(v, str) or not v for v in values):
+                  raise SystemExit(f'{p}: domain_suffix must be a list of non-empty strings')
+              if not values:
+                  raise SystemExit(f'{p}: domain_suffix list must not be empty')
           PY
             name="$(basename "${file%.json}")"
             sing-box rule-set compile "$file" -o "$output/$name.srs"

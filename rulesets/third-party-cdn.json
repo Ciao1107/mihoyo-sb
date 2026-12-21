@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        "akamai.net",
+        "akamaiedge.net",
+        "akamaized.net",
+        "b-cdn.net",
+        "bootcdn.cn",
+        "bootcdn.net",
+        "cdn77.org",
+        "cdnjs.cloudflare.com",
+        "cloudfront.net",
+        "edgecastcdn.net",
+        "edgekey.net",
+        "edgesuite.net",
+        "fastly.net",
+        "fastlylb.net",
+        "hwcdn.net",
+        "jsdelivr.net",
+        "staticfile.net",
+        "staticfile.org",
+        "unpkg.com"
+      ]
+    }
+  ]
+}

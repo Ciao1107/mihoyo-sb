@@ -3,6 +3,20 @@
   "rules": [
     {
       "domain_suffix": [
+        ".alibaba",
+        ".alipay",
+        ".anquan",
+        ".baidu",
+        ".citic",
+        ".icbc",
+        ".shouji",
+        ".sina",
+        ".sohu",
+        ".taobao",
+        ".tmall",
+        ".unicom",
+        ".weibo",
+        ".yun",
         "100tal.com",
         "126.com",
         "126.net",
