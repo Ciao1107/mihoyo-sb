@@ -3,7 +3,15 @@
   "rules": [
     {
       "domain_suffix": [
-        "googleapis.cn"
+        ".xn--ngstr-lra8j.com",
+        ".googleapis.cn",
+        "sntp.uk",
+        "www.workbuddy.ai"
+      ],
+      "domain_keyword": [
+        "lilithgame",
+        "lilithcdn",
+        "lilith"
       ]
     }
   ]

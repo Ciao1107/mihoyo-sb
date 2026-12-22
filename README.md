@@ -26,11 +26,15 @@
 
 ### `rulesets/force-proxy-domain.json`
 
-强制代理域名模板，初始为空。确认需要强制代理的根域后再添加到 `domain_suffix` 数组。空模板不会触发构建任务中的 SRS 编译，也不会生成空 `.srs`；一旦填写域名，推送到 `main` 时会自动编译并发布。
+强制代理域名集合，当前按附件规则包含域名后缀和关键词项。
 
 ### `rulesets/emby.json`
 
-此前单独添加的 Emby 域名规则，保留不变。
+Emby 服务规则，包含域名后缀和一条 IP CIDR 规则。
+
+### `rulesets/Google.json` / `rulesets/Microsoft.json` / `rulesets/X.json`
+
+Google 和 Microsoft 规则由附件中的 SRS 反编译为 JSON；X 规则来自附件同名 JSON。Google/Microsoft 规则保留各自的域名、关键词、IP CIDR 和进程匹配项。
 
 ## 推荐路由顺序
 
@@ -62,6 +66,10 @@
 ## 维护注意
 
 - 更新规则前审查根域名所有权、租户/共享 CDN 影响和业务需要；不要把原始大列表无审查地整批加入。
-- 新增、删除或修改 JSON 的同一提交会触发全量编译，保证 `release` 产物同步。当前目录包含 `core.json`、`cloud.json`、`third-party-cdn.json`、`force-direct.json`、`force-proxy-domain.json` 和 `emby.json`。
+- 新增、删除或修改 JSON 的同一提交会触发全量编译，保证 `release` 产物同步。当前目录包含 core、cloud、third-party-cdn、force-direct、force-proxy-domain、Emby、Google、Microsoft 和 X 等 JSON 规则集。
 - 变更 `main` 后在仓库 Actions 页查看 `Build SRS rule sets` 运行；成功后到 `release` 分支核对产物。
 - 本地校验可使用：`sing-box rule-set compile rulesets/core.json -o /tmp/core.srs`。
+
+### 强制直连规则格式修正
+
+导入附件 `强制直连-域名.json` 时，原文件末尾有一个 JSON 不允许的尾逗号；已移除该逗号，其余 rule 值保持不变。

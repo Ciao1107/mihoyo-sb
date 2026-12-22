@@ -60,7 +60,7 @@ jobs:
               if python3 - "$file" <<'PY'
           import json, sys
           data = json.load(open(sys.argv[1], encoding='utf-8'))
-          empty = not data.get('rules') or all(not rule.get('domain_suffix') for rule in data['rules'])
+          empty = not data.get('rules') or all(not any(rule.values()) for rule in data['rules'])
           raise SystemExit(0 if empty else 1)
           PY
               then
@@ -72,18 +72,21 @@ jobs:
           import json, sys
           p = sys.argv[1]
           data = json.load(open(p, encoding='utf-8'))
-          if data.get('version') != 2 or not isinstance(data.get('rules'), list):
-              raise SystemExit(f'{p}: expected sing-box Rule Set JSON version 2 with a rules array')
-          if not data['rules']:
-              raise SystemExit(f'{p}: rule set must not be empty')
+          allowed = {'domain', 'domain_suffix', 'domain_keyword', 'domain_regex', 'ip_cidr', 'ip_is_private', 'source_ip_cidr', 'source_ip_is_private', 'source_port', 'source_port_range', 'port', 'port_range', 'process_name', 'process_path', 'process_path_regex', 'package_name', 'package_name_regex', 'user', 'user_id', 'clash_mode', 'network', 'protocol', 'wifi_ssid', 'wifi_bssid', 'rule_set', 'invert'}
+          if data.get('version') != 2 or not isinstance(data.get('rules'), list) or not data['rules']:
+              raise SystemExit(f'{p}: expected non-empty sing-box Rule Set JSON version 2')
           for rule in data['rules']:
-              if not isinstance(rule, dict) or set(rule) != {'domain_suffix'}:
-                  raise SystemExit(f'{p}: expected only a domain_suffix rule')
-              values = rule['domain_suffix']
-              if not isinstance(values, list) or any(not isinstance(v, str) or not v for v in values):
-                  raise SystemExit(f'{p}: domain_suffix must be a list of non-empty strings')
-              if not values:
-                  raise SystemExit(f'{p}: domain_suffix list must not be empty')
+              if not isinstance(rule, dict) or not rule or set(rule) - allowed:
+                  raise SystemExit(f'{p}: unsupported or empty rule item')
+              for key, values in rule.items():
+                  if key in {'ip_is_private', 'source_ip_is_private', 'invert'}:
+                      if not isinstance(values, bool): raise SystemExit(f'{p}: {key} must be boolean')
+                  elif key in {'source_port', 'port', 'user_id'}:
+                      if not isinstance(values, list) or any(not isinstance(v, int) for v in values): raise SystemExit(f'{p}: {key} must be an integer array')
+                  elif key == 'rule_set':
+                      if not isinstance(values, list) or any(not isinstance(v, str) or not v for v in values): raise SystemExit(f'{p}: rule_set must be a string array')
+                  else:
+                      if not isinstance(values, list) or any(not isinstance(v, (str, int)) or (isinstance(v, str) and not v) for v in values): raise SystemExit(f'{p}: {key} must be a non-empty-value array')
           PY
             name="$(basename "${file%.json}")"
             sing-box rule-set compile "$file" -o "$output/$name.srs"

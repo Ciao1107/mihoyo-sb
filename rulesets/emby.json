@@ -3,7 +3,31 @@
   "rules": [
     {
       "domain_suffix": [
-        ".xiaola.de"
+        "emoss.eeew.eu.org",
+        "vban.xyz",
+        "emby.bangumi.ca",
+        "global.uhdnow.com",
+        "emby.onesy.cc",
+        "micu.hk",
+        "emby.moe",
+        "paoluma.de",
+        "emby.ebsio.dpdns.org",
+        "cn2gias.uk",
+        "my.microsoftpersonalcontent.com",
+        "micro.cr18.eu.org",
+        "ebs.digimon.ink",
+        "liangsheng32126.sharepoint.com",
+        "brecenmoqi-my.sharepoint.com",
+        "pvq.cc",
+        "emos.best",
+        "ichinosekotomi.com",
+        "ask.ash.yt",
+        "emby.younoyes.com",
+        "imetyou.top",
+        "iflya321.com"
+      ],
+      "ip_cidr": [
+        "146.56.105.219"
       ]
     }
   ]

@@ -2,11 +2,25 @@
   "version": 2,
   "rules": [
     {
-      "domain_suffix": [
-        ".com.cn",
-        ".edu.cn",
-        ".net.cn",
-        ".org.cn"
+      "domain_keyword": [
+        "ntp",
+        "wx.qlogo",
+        "weixin",
+        "wechat",
+        "wxpay",
+        "wxmp",
+        "miniprogram",
+        "tencent",
+        "tenpay"
+      ],
+      "domain": [
+        "ad.zijieapi.com",
+        "ads5-normal-hl.zijieapi.com",
+        "p3-ad-sign.byteimg.com",
+        "api.linkcube.dev",
+        "linkcube.org",
+        "invite.linuxdo.org",
+        "dash.xn--cp3a08l.com"
       ]
     }
   ]
