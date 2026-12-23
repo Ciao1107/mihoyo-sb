@@ -3,6 +3,21 @@
   "rules": [
     {
       "domain_suffix": [
+        "aigccdn.com",
+        "aliyuncdn.com",
+        "amap-cdn.com",
+        "douyincdn.com",
+        "elemecdn.com",
+        "feishucdn.com",
+        "hihonorcdn.com",
+        "jspcdn.cn",
+        "mipcdn.com",
+        "smtcdns.com",
+        "smtcdns.net",
+        "sogoucdn.com",
+        "volccdn.com",
+        "ydycdn.cn",
+        "zjcdn.com",
         "163yun.com",
         "360buyimg.com",
         "71edge.com",
